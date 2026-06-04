@@ -30,6 +30,12 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
+# Least-privilege default; the RC-toolchain publish jobs that need
+# `packages: write` are introduced with the RediSearch 8.6 migration (#2021).
+permissions:
+  contents: read
+  packages: read
+
 env:
   BASE_IMAGE_VERSION: 1.2.0
 jobs:
@@ -405,7 +411,10 @@ jobs:
 
   test:
     needs: build
-    if: ${{ !inputs.skip_tests && (needs.build.result == 'success') }}
+    # Run tests as long as the run wasn't cancelled and the user didn't opt
+    # out. The previous `needs.build.result == 'success'` silently skipped the
+    # entire test matrix whenever any build-matrix leg failed.
+    if: ${{ !inputs.skip_tests && !cancelled() && needs.build.result != 'skipped' }}
     runs-on: ${{ matrix.platform.machine_label }}
     strategy:
       fail-fast: false
@@ -462,7 +471,7 @@ jobs:
 
   security-scan:
     needs: build
-    if: needs.build.result == 'success'
+    if: ${{ !cancelled() && needs.build.result != 'skipped' }}
     runs-on: ${{ matrix.platform.machine_label }}
     strategy:
       fail-fast: false
