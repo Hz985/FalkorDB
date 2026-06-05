@@ -69,10 +69,6 @@ RUN set -eux; \
       cmake; \
     dnf clean all
 
-# redis-server / redis-cli from the pinned git tag (see top of file).
-COPY --from=redis-builder /redis-install/bin/redis-server /usr/local/bin/redis-server
-COPY --from=redis-builder /redis-install/bin/redis-cli    /usr/local/bin/redis-cli
-
 # Pin cmake to the same exact version across every builder OS. Overrides
 # dnf's 3.22.x; pip installs into /usr/local/bin which precedes /usr/bin.
 #
@@ -106,3 +102,9 @@ RUN set -eux; \
     make && make install; \
     cd ..; \
     rm -rf "peg-${PEG_VERSION}" peg.tar.gz
+
+# redis-server / redis-cli — copied LAST so a REDIS_VERSION bump only rebuilds
+# this cheap layer and leaves the toolchain download layers (rust/cmake/apt)
+# cached. /usr/local/bin precedes /usr/bin on PATH (where RLTest looks).
+COPY --from=redis-builder /redis-install/bin/redis-server /usr/local/bin/redis-server
+COPY --from=redis-builder /redis-install/bin/redis-cli    /usr/local/bin/redis-cli

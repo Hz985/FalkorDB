@@ -71,12 +71,6 @@ RUN apt-get update -y && \
       cmake && \
     rm -rf /var/lib/apt/lists/*
 
-# Copy the redis binaries from the redis-builder stage. /usr/local/bin
-# precedes /usr/bin on PATH and matches where RLTest / FalkorDB tests
-# look for `redis-server` (tests/common.py, tests/flow/tests.sh).
-COPY --from=redis-builder /redis-install/bin/redis-server /usr/local/bin/redis-server
-COPY --from=redis-builder /redis-install/bin/redis-cli    /usr/local/bin/redis-cli
-
 # Pin cmake to the same exact version across every builder OS so the matrix
 # uses one CMake build. Overrides apt's 3.22.1; pip installs into
 # /usr/local/bin which precedes /usr/bin in PATH. No --break-system-packages
@@ -87,3 +81,9 @@ RUN pip install --no-cache-dir 'cmake==3.31.6'
 # Rust toolchain (used to build redisearch_rs)
 RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
 ENV PATH="/root/.cargo/bin:${PATH}"
+
+# redis-server / redis-cli — copied LAST so a REDIS_VERSION bump only rebuilds
+# this cheap layer and leaves the toolchain download layers (rust/cmake/apt)
+# cached. /usr/local/bin precedes /usr/bin on PATH (where RLTest looks).
+COPY --from=redis-builder /redis-install/bin/redis-server /usr/local/bin/redis-server
+COPY --from=redis-builder /redis-install/bin/redis-cli    /usr/local/bin/redis-cli

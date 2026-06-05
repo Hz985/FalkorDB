@@ -57,10 +57,6 @@ RUN yum update -y && \
 ENV PATH="/opt/rh/gcc-toolset-14/root/usr/bin:${PATH}"
 ENV LD_LIBRARY_PATH="/opt/rh/gcc-toolset-14/root/usr/lib64:${LD_LIBRARY_PATH}"
 
-# redis-server / redis-cli from the pinned git tag (see top of file).
-COPY --from=redis-builder /redis-install/bin/redis-server /usr/local/bin/redis-server
-COPY --from=redis-builder /redis-install/bin/redis-cli    /usr/local/bin/redis-cli
-
 # Pin cmake to the same exact version across every builder OS.
 RUN pip3.11 install --no-cache-dir 'cmake==3.31.6'
 
@@ -92,3 +88,9 @@ RUN set -eux; \
     ./configure; make; make install; \
     cd ..; \
     rm -rf "gperf-${GPERF_VERSION}" gperf.tar.gz
+
+# redis-server / redis-cli — copied LAST so a REDIS_VERSION bump only rebuilds
+# this cheap layer and leaves the toolchain download layers (rust/cmake/apt)
+# cached. /usr/local/bin precedes /usr/bin on PATH (where RLTest looks).
+COPY --from=redis-builder /redis-install/bin/redis-server /usr/local/bin/redis-server
+COPY --from=redis-builder /redis-install/bin/redis-cli    /usr/local/bin/redis-cli

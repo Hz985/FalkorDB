@@ -86,12 +86,6 @@ RUN apk add --no-cache --no-scripts \
     build-base && \
     update-ca-certificates || true
 
-# redis-server / redis-cli from the pinned git tag (musl-linked,
-# built in the redis-builder stage above so the toolchain itself doesn't
-# need a clang/redis build context).
-COPY --from=redis-builder /redis-install/bin/redis-server /usr/local/bin/redis-server
-COPY --from=redis-builder /redis-install/bin/redis-cli    /usr/local/bin/redis-cli
-
 # Python venv (the apk python is PEP-668 marked)
 RUN python3 -m venv /venv && chmod +x /venv/bin/*
 ENV PATH="/venv/bin:$PATH"
@@ -122,3 +116,9 @@ ENV PATH="/root/.cargo/bin:${PATH}"
 # against the libLLVM-20.so / libclang.so that llvm20-libs / clang20-libs
 # provide.
 ENV RUSTFLAGS="-C target-feature=-crt-static"
+
+# redis-server / redis-cli — copied LAST so a REDIS_VERSION bump only rebuilds
+# this cheap layer and leaves the toolchain download layers (rust/cmake/apt)
+# cached. /usr/local/bin precedes /usr/bin on PATH (where RLTest looks).
+COPY --from=redis-builder /redis-install/bin/redis-server /usr/local/bin/redis-server
+COPY --from=redis-builder /redis-install/bin/redis-cli    /usr/local/bin/redis-cli
