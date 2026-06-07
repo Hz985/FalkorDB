@@ -125,12 +125,13 @@ const char *AlgebraicExpression_Src
 (
 	const AlgebraicExpression *root  // root of expression
 ) {
-	ASSERT(root != NULL);
+	if(!root) return NULL;
 
 	bool transposed = false;
 	const AlgebraicExpression *exp = NULL;
 
 	exp = _AlgebraicExpression_SrcOperand(root, &transposed);
+	if(!exp) return NULL;
 	return (transposed) ? exp->operand.dest : exp->operand.src;
 }
 
@@ -140,7 +141,7 @@ const char *AlgebraicExpression_Dest
 (
 	const AlgebraicExpression *root   // root of expression
 ) {
-	ASSERT(root);
+	if(!root) return NULL;
 	// Dest(exp) = Src(Transpose(exp))
 	// Gotta love it!
 
@@ -148,6 +149,7 @@ const char *AlgebraicExpression_Dest
 	const AlgebraicExpression *exp = NULL;
 
 	exp = _AlgebraicExpression_SrcOperand(root, &transposed);
+	if(!exp) return NULL;
 	return (transposed) ? exp->operand.dest : exp->operand.src;
 }
 
